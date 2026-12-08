@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Staff Time Clock</title>
+<meta name="theme-color" content="#141210">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Time Clock">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#eeeae4);--card:light-dark(#fff,#221f1c);--line:light-dark(#d3cec6,#3a3530);--mut:light-dark(#5e5850,#a89f95);--acc:#c8371e;--ok:light-dark(#1d6a38,#74d394);--soft:light-dark(#f4f2ee,#2a2622)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{line-height:1.1;margin:0 0 .5em;text-wrap:balance}h2{font-size:24px}h3{font-size:18px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px,env(safe-area-inset-left))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,3vw,28px);margin-bottom:18px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select,button,textarea{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+button{border:0;padding:8px 16px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}button.red{background:var(--acc);color:#fff}
+button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>*{flex:1 1 150px}.row>button{flex:0 0 auto}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}.mut{color:var(--mut);font-size:14px}.nw{white-space:nowrap}
+.msg{font-weight:600;margin-top:12px;min-height:1.5em}.msg.good{color:var(--ok)}.msg.bad{color:var(--acc)}
+.pill{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.pill.in{background:var(--ok);color:var(--card);border-color:transparent}.pill.pend{border-color:var(--acc);color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--soft);border-radius:8px;padding:12px}.stat b{display:block;font-size:28px;line-height:1.1}
+.link{background:none;border:0;color:inherit;text-decoration:underline;padding:0;min-height:0;font-weight:600}
+header{background:#141210;color:#eeeae4;padding-top:env(safe-area-inset-top)}header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:14px}
+header h1{font-size:20px;margin:0;flex:1 1 auto}
+nav{display:flex;gap:4px;overflow-x:auto}nav a{color:inherit;text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:600;white-space:nowrap}
+nav a.on{background:var(--acc);color:#fff}
+#banner{background:var(--acc);color:#fff;padding:10px max(4vw,14px);font-weight:600}
+.punch{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(18px,4vw,48px);align-items:start}
+.now{font-size:clamp(56px,11vw,104px);font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.where{font-size:22px;font-weight:700;margin-top:10px}.where span{color:var(--acc)}
+#cBtn{width:100%;min-height:60px;font-size:20px;margin-top:16px;background:var(--acc);color:#fff}
+#cMsg{font-size:20px}
+#mNav a{background:var(--card);color:var(--ink)}#mNav a.on{background:var(--acc);color:#fff}
+@media(max-width:720px){.punch{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style></head><body>
+<header><div class="wrap"><h1>Staff time clock</h1>
+<nav id="nav"><a href="#clock">Clock</a><a href="#me">My time</a><a href="#schedule">Schedule</a><a href="#manage">Manager</a></nav></div></header>
+<div id="banner" hidden></div>
+
+<main class="wrap" style="padding-top:22px;padding-bottom:60px">
+
+<section class="view" id="v-clock">
+ <div class="card punch">
+  <div><div class="now" id="now">--:--</div><div class="mut" id="today"></div>
+   <div class="where">At <span id="locName">your location</span></div>
+   <div id="whoBox" hidden><h3 style="margin-top:26px">Clocked in here now</h3><div id="whoIn" class="mut"></div></div></div>
+  <form id="cForm" autocomplete="off">
+   <label for="cLoc">Location</label><select id="cLoc" class="locSel"></select>
+   <label for="cEmp">Your name</label><select id="cEmp" class="empSel"></select>
+   <label for="cPin">PIN</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 digits">
+   <button id="cBtn">Clock in / out</button>
+   <div id="cMsg" class="msg" role="status"></div>
+  </form>
+ </div>
+ <p class="mut">The app checks whether you are already clocked in and records the right punch using the server's clock, not your phone's.</p>
+</section>
+
+<section class="view" id="v-me" hidden>
+ <form class="card" id="meLogin" autocomplete="off"><h2>See my hours, schedule and time off</h2>
+  <div class="row"><div><label for="meEmp">Your name</label><select id="meEmp" class="empSel"></select></div>
+  <div><label for="mePin">PIN</label><input id="mePin" type="password" inputmode="numeric" maxlength="6"></div><button>Open</button></div>
+  <div id="meMsg" class="msg"></div></form>
+ <div id="meOut" hidden>
+  <div class="row" style="margin-bottom:12px"><h2 id="meName" style="margin:0"></h2><button class="alt" data-act="meOut">Sign out</button></div>
+  <div class="stats" id="meStats"></div>
+  <div class="card"><h3>Request time off</h3>
+   <form id="lvForm" class="row"><div><label for="lvType">Type</label><select id="lvType"><option value="pto">PTO</option><option value="sick">Sick leave</option></select></div>
+   <div><label for="lvDate">Date</label><input id="lvDate" type="date" required></div>
+   <div><label for="lvHrs">Hours</label><input id="lvHrs" type="number" min="0.5" max="24" step="0.5" value="8" required></div>
+   <div style="flex-basis:220px"><label for="lvNote">Note (optional)</label><input id="lvNote" maxlength="200"></div><button>Send request</button></form>
+   <div id="lvMsg" class="msg"></div><div id="meLeave"></div></div>
+  <div class="card"><h3>My upcoming shifts</h3><div id="meShifts"></div></div>
+  <div class="card"><h3>My punches, last 14 days</h3><div id="mePunches" class="scroll"></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-schedule" hidden>
+ <div class="card"><div class="row"><h2 style="margin:0;flex:2 1 260px" id="sWeek">Schedule</h2>
+  <div><label for="sLoc">Location</label><select id="sLoc" class="locSel" data-all="1"></select></div>
+  <button class="alt" data-act="swk" data-d="-7">‹ Prev</button><button class="alt" data-act="swk" data-d="0">This week</button><button class="alt" data-act="swk" data-d="7">Next ›</button></div>
+  <div id="sOut" class="scroll" style="margin-top:14px"></div></div>
+ <div class="card" id="sAdd" hidden><h3>Add a shift</h3>
+  <form id="shForm" class="row"><div><label for="shEmp">Staff</label><select id="shEmp" class="empSel"></select></div>
+  <div><label for="shLoc">Location</label><select id="shLoc" class="locSel"></select></div>
+  <div><label for="shDate">Date</label><input id="shDate" type="date" required></div>
+  <div><label for="shS">Start</label><input id="shS" type="time" value="08:00" required></div>
+  <div><label for="shE">End</label><input id="shE" type="time" value="17:00" required></div><button>Add draft shift</button></form>
+  <div class="row" style="margin-top:12px"><button class="alt" data-act="copyWeek">Copy last week's shifts as drafts</button><button class="red" data-act="pubWeek">Publish this week</button></div>
+  <p class="mut">New shifts are drafts that only managers see. Staff see them after you publish.</p>
+  <div id="shMsg" class="msg"></div></div>
+</section>
+
+<section class="view" id="v-manage" hidden>
+ <div class="card" id="adLogin"><h2>Manager sign in</h2>
+  <p>Managers sign in with the Google account that was added as a manager.</p>
+  <button data-act="google">Sign in with Google</button><div id="adMsg" class="msg"></div></div>
+ <div id="adOut" hidden>
+  <nav id="mNav" style="margin-bottom:16px;flex-wrap:wrap">
+   <a href="#manage" data-act="mtab" data-t="ts">Timesheets</a><a href="#manage" data-act="mtab" data-t="lv">Time off <span id="pendN"></span></a>
+   <a href="#manage" data-act="mtab" data-t="st">Staff</a><a href="#manage" data-act="mtab" data-t="qr">QR codes</a><a href="#manage" data-act="mtab" data-t="cf">Settings</a>
+   <a href="#manage" data-act="adOut">Sign out</a></nav>
+
+  <div class="mp" id="m-ts"><div class="card"><div class="row"><h2 style="margin:0;flex:2 1 260px" id="tWeek">Timesheets</h2>
+   <div><label for="tLoc">Location</label><select id="tLoc" class="locSel" data-all="1"></select></div>
+   <button class="alt" data-act="twk" data-d="-7">‹ Prev</button><button class="alt" data-act="twk" data-d="7">Next ›</button><button class="alt" data-act="csv">Copy CSV</button></div>
+   <p class="mut">Staff who worked at the chosen location are listed. Their hours include all locations so overtime is correct. Tap a name to fix punches.</p>
+   <div id="tOut" class="scroll"></div><div id="csvBox"></div></div>
+   <div class="card" id="tDet" hidden><h3 id="tDetH"></h3><div id="tDetL" class="scroll"></div>
+    <form id="pForm" hidden style="margin-top:14px"><h3 id="pFormH">Edit punch</h3><div class="row">
+     <div><label for="pIn">In</label><input id="pIn" type="datetime-local" required></div><div><label for="pOut">Out (blank = still in)</label><input id="pOut" type="datetime-local"></div>
+     <div><label for="pLoc">Location</label><select id="pLoc" class="locSel"></select></div></div>
+     <div class="row" style="margin-top:12px"><button>Save punch</button><button type="button" class="red" data-act="pdel">Delete</button><button type="button" class="alt" data-act="pcancel">Cancel</button></div></form>
+    <div class="row" style="margin-top:10px"><button class="alt" data-act="padd">Add a missed punch</button></div><div id="pMsg" class="msg"></div></div></div>
+
+  <div class="mp" id="m-lv" hidden><div class="card"><h2>Time-off requests</h2><div id="lvOut" class="scroll"></div></div></div>
+
+  <div class="mp" id="m-st" hidden><div class="card"><h2>Staff</h2>
+   <p class="mut">Enter each person's PTO and sick hours for the year. Approved time off is subtracted automatically.</p>
+   <div class="row" style="margin-bottom:10px"><div><label for="stQ">Search staff</label><input id="stQ" placeholder="Name or role"></div></div>
+   <div id="stOut" class="scroll"></div></div>
+   <form class="card" id="stForm" autocomplete="off"><h3 id="stFormH">Add staff member</h3><div class="row">
+    <div><label for="stName">Name</label><input id="stName" required maxlength="60"></div><div><label for="stRole">Role</label><input id="stRole" maxlength="40" placeholder="Hygienist, Assistant…"></div>
+    <div><label for="stLoc">Home location</label><select id="stLoc" class="locSel"></select></div></div><div class="row">
+    <div><label for="stPin">PIN (4–6 digits)</label><input id="stPin" inputmode="numeric" maxlength="6" placeholder="Blank keeps current PIN"></div>
+    <div><label for="stPto">PTO hours this year</label><input id="stPto" type="number" min="0" step="0.5" value="0"></div>
+    <div><label for="stSick">Sick hours this year</label><input id="stSick" type="number" min="0" step="0.5" value="0"></div>
+    <div><label for="stAct">Status</label><select id="stAct"><option value="1">Active</option><option value="0">Inactive</option></select></div></div>
+    <div class="row" style="margin-top:12px"><button>Save staff member</button><button type="button" class="alt" data-act="stNew">Clear form</button></div><div id="stMsg" class="msg"></div></form></div>
+
+  <div class="mp" id="m-qr" hidden><div class="card"><h2>Location QR codes</h2>
+   <p class="mut">Print one for each location and post it where staff clock in. Scanning it opens the clock with that location already picked. To print, press and hold a code (or right-click it), save the image and print it.</p>
+   <div id="qrOut" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px"></div></div></div>
+
+  <div class="mp" id="m-cf" hidden>
+   <form class="card" id="cfForm"><h2>Locations and overtime</h2><div id="cfLocs" class="row"></div><div class="row">
+    <div><label for="cfOt">Overtime after (hours/week)</label><input id="cfOt" type="number" min="1" step="1"></div></div>
+    <div class="row" style="margin-top:12px"><button>Save settings</button></div><div id="cfMsg" class="msg"></div></form>
+   <form class="card" id="mgForm"><h2>Managers</h2><p class="mut">Managers can fix punches, publish schedules, approve time off and edit staff. Add their Google email address.</p>
+    <div id="mgList"></div><div class="row"><div><label for="mgEmail">Google email</label><input id="mgEmail" type="email" required></div><button>Add manager</button></div><div id="mgMsg" class="msg"></div></form>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-setup" hidden>
+ <form class="card" id="suForm"><h2>Set up your time clock</h2><p>Name your 7 locations. You can change these later in Settings.</p>
+  <div id="suLocs" class="row"></div><div class="row">
+  <div><label for="suOt">Overtime after (hours/week)</label><input id="suOt" type="number" min="1" value="40"></div></div>
+  <div class="row" style="margin-top:14px"><button>Start using the clock</button></div><div id="suMsg" class="msg"></div></form>
+</section>
+
+<section class="view" id="v-wait" hidden>
+ <div class="card"><h2>Not set up yet</h2><p>A manager needs to sign in and finish setup first. Go to the Manager tab.</p></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module" src="app.js"></script>
+</body></html>

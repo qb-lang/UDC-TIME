@@ -1,0 +1,20 @@
+{
+  "name": "udc-time-tests",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "prepare-test": "bash prepare.sh",
+    "test:rules": "npm run prepare-test && firebase emulators:exec --only firestore --project tc-test 'node --test rules.test.mjs'",
+    "test:e2e": "npm run prepare-test && (cd site && python3 -m http.server 5000 >/dev/null 2>&1 & echo $! > ../.srv.pid) && firebase emulators:exec --only firestore,auth --project tc-test 'node e2e.cjs'; kill $(cat .srv.pid) 2>/dev/null"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase": "^10.14.1",
+    "firebase-tools": "^13.35.1"
+  },
+  "private": true
+}

@@ -1,0 +1,89 @@
+rules_version = '2';
+// Staff Time Clock security rules.
+// BEFORE PUBLISHING: replace OWNER@EXAMPLE.COM below with the Google email of the main manager (all lowercase).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function ownerEmail() { return 'OWNER@EXAMPLE.COM'; }
+    function managersDoc() { return /databases/$(database)/documents/config/managers; }
+    function isMgr() {
+      return signedIn()
+        && request.auth.token.get('email_verified', false) == true
+        && (request.auth.token.get('email', '').lower() == ownerEmail().lower()
+            || (exists(managersDoc()) && request.auth.token.get('email', '').lower() in get(managersDoc()).data.emails));
+    }
+    function unlockPath() { return /databases/$(database)/documents/unlocks/$(request.auth.uid); }
+    function hasUnlock() { return signedIn() && exists(unlockPath()); }
+    function unlock() { return get(unlockPath()).data; }
+    // Staff proved their PIN on this device within the last `mins` minutes
+    function freshFor(emp, mins) {
+      return hasUnlock() && unlock().emp == emp && unlock().at > request.time - duration.value(mins, 'm');
+    }
+
+    match /config/{id} {
+      allow read: if isMgr() || (signedIn() && id == 'main');
+      allow write: if isMgr();
+    }
+    match /employees/{id} {
+      allow read: if signedIn();
+      allow write: if isMgr();
+    }
+    match /pins/{id} {
+      allow read, write: if isMgr();
+    }
+    match /balances/{id} {
+      allow read: if isMgr() || (hasUnlock() && unlock().emp == id);
+      allow write: if isMgr();
+    }
+    // A device proves a staff PIN by writing its hash here; only that device can read it.
+    match /unlocks/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['emp', 'h', 'at'])
+        && request.resource.data.at == request.time
+        && request.resource.data.emp is string
+        && exists(/databases/$(database)/documents/pins/$(request.resource.data.emp))
+        && get(/databases/$(database)/documents/pins/$(request.resource.data.emp)).data.h == request.resource.data.h;
+    }
+    match /punches/{id} {
+      allow read: if isMgr() || (hasUnlock() && resource.data.emp == unlock().emp);
+      // Staff: clock in with the server's time only
+      allow create: if isMgr() || (
+        request.resource.data.keys().hasOnly(['emp', 'loc', 'inAt', 'outAt'])
+        && request.resource.data.inAt == request.time
+        && request.resource.data.outAt == null
+        && request.resource.data.loc is int
+        && freshFor(request.resource.data.emp, 5));
+      // Staff: clock out with the server's time only; nothing else can change
+      allow update: if isMgr() || (
+        resource.data.outAt == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['outAt'])
+        && request.resource.data.outAt == request.time
+        && freshFor(resource.data.emp, 5));
+      allow delete: if isMgr();
+    }
+    // Published schedule: every signed-in device can read it
+    match /shifts/{id} {
+      allow read: if signedIn();
+      allow write: if isMgr();
+    }
+    // Draft schedule: managers only
+    match /drafts/{id} {
+      allow read, write: if isMgr();
+    }
+    match /leave/{id} {
+      allow read: if isMgr() || (hasUnlock() && resource.data.emp == unlock().emp);
+      allow create: if isMgr() || (
+        request.resource.data.keys().hasOnly(['emp', 'type', 'date', 'hours', 'note', 'status', 'at'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.at == request.time
+        && request.resource.data.type in ['pto', 'sick']
+        && request.resource.data.hours is number && request.resource.data.hours > 0 && request.resource.data.hours <= 24
+        && request.resource.data.date is string && request.resource.data.date.size() == 10
+        && request.resource.data.note is string && request.resource.data.note.size() <= 200
+        && freshFor(request.resource.data.emp, 120));
+      allow update, delete: if isMgr();
+    }
+  }
+}

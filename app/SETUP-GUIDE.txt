@@ -1,0 +1,100 @@
+STAFF TIME CLOCK - SETUP GUIDE
+==============================
+About 45-60 minutes, done once, on a computer. Everything here is free.
+You need: a Google account for the main manager (this person controls the app).
+
+Files in this folder
+--------------------
+index.html, app.js, manifest.json, icon-192.png, icon-512.png  -> the app (don't change)
+firebase-config.js  -> you paste your Firebase keys here (Step 4)
+firestore.rules     -> security rules you paste into Firebase (Step 5)
+
+
+STEP 1 - Create your Firebase project (where the data is saved)
+  1. Go to https://console.firebase.google.com and sign in with the main manager's Google account.
+  2. Click "Create a project" (or "Add project"). Name it, for example: dental-time-clock
+  3. When asked about Google Analytics, turn it OFF. Click Create project, then Continue.
+
+STEP 2 - Turn on the database
+  1. In the left menu: Build > Firestore Database > "Create database".
+  2. Pick a location close to you (for example nam5 / United States). Click Next.
+  3. Choose "Start in production mode". Click Create.
+
+STEP 3 - Turn on sign-in
+  1. Left menu: Build > Authentication > "Get started".
+  2. Under "Sign-in method", click "Anonymous" > turn on Enable > Save.
+     (This lets staff use the app without any account.)
+  3. Click "Add new provider" > "Google" > turn on Enable > pick your support email > Save.
+     (Managers sign in with Google.)
+
+STEP 4 - Connect the app to your project
+  1. Click the gear icon (top left) > Project settings.
+  2. Scroll to "Your apps" and click the web icon  </>
+  3. Nickname: Time Clock. Leave "Firebase Hosting" unchecked. Click Register app.
+  4. You'll see a block of code with "const firebaseConfig = { ... }".
+  5. Open firebase-config.js from this folder in Notepad (Windows) or TextEdit (Mac).
+  6. Replace the six PASTE-HERE lines with the matching lines from Firebase
+     (apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId). Save the file.
+
+STEP 5 - Lock down the data (security rules)
+  1. Open firestore.rules from this folder in Notepad / TextEdit.
+  2. Find OWNER@EXAMPLE.COM and replace it with the main manager's Google email, all lowercase.
+     Keep the quote marks around it.
+  3. Copy ALL of the text in the file.
+  4. In Firebase: Build > Firestore Database > "Rules" tab. Delete what's there, paste, click Publish.
+
+STEP 6 - Put the app online (free hosting with Netlify)
+  1. Go to https://app.netlify.com/signup and sign up for free (you can use the same Google account).
+  2. Go to https://app.netlify.com/drop
+  3. Drag this whole folder onto the page. In a few seconds you get a web address like
+     https://something-random-123.netlify.app
+  4. Optional: Site configuration > Change site name, for example  yourpractice-timeclock
+     so the address becomes https://yourpractice-timeclock.netlify.app
+  5. Write down your address.
+
+STEP 7 - Allow Google sign-in on your address
+  1. In Firebase: Build > Authentication > Settings tab > "Authorized domains" > Add domain.
+  2. Type your Netlify address WITHOUT https://  (for example: yourpractice-timeclock.netlify.app). Add.
+
+STEP 8 - First-time setup in the app
+  1. Open your app address on a computer.
+  2. Tap Manager > "Sign in with Google" and use the main manager's account.
+  3. Name your 7 locations and click "Start using the clock".
+  4. Manager > Staff: add each staff member with a PIN (4-6 digits), their PTO hours and sick hours.
+  5. Manager > Settings > Managers: add the Google email of each office manager.
+  6. Manager > QR codes: save each location's code, print it and post it at that office.
+  7. Schedule tab: add shifts (they start as drafts), then tap "Publish this week".
+
+STEP 9 - Put the app on staff phones
+  iPhone: scan the QR code (or open the address) in Safari > tap the Share button >
+          "Add to Home Screen" > Add.
+  Android: open it in Chrome > tap the three-dot menu > "Add to Home screen" or "Install app".
+  It now opens like a normal app. Each staff member only needs their name and PIN.
+
+
+UPDATING THE APP LATER
+  On Netlify, open your site > Deploys > drag the updated folder onto the deploy area.
+  Keep your filled-in firebase-config.js in the folder.
+
+HOW STAFF USE IT
+  Clock:     scan the location's QR code (or open the app), choose your name, enter your PIN, tap once.
+             The app knows whether you're clocking in or out, and uses the server's clock, not the phone's.
+  My time:   name + PIN shows your hours this week, PTO and sick balances, upcoming shifts,
+             and lets you request time off.
+  Schedule:  shows published shifts for each location.
+
+WHAT ONLY MANAGERS CAN DO (enforced by the security rules, not just hidden buttons)
+  Fix, add or delete punches; add and publish shifts; approve or deny time off;
+  add or edit staff, PINs, PTO and sick hours; change settings and the managers list.
+
+GOOD TO KNOW
+  - Free plan: Firebase's free "Spark" plan should be enough for about 100 staff.
+    Watch Firebase > Usage in the first weeks.
+  - Scanning a QR code doesn't prove someone is in the office. A saved link still works from home.
+    Every punch records the location they chose, and managers can see and fix all punches.
+    For the strongest check, keep one tablet at each front desk for clocking in.
+  - PINs are a simple check, not bank-level security. Give everyone a different PIN
+    and change it if someone shares theirs.
+  - The app tracks hours and leave. It doesn't calculate pay. Check overtime and break rules
+    against your state's labor laws before you rely on it for payroll.
+  - Use "Copy CSV" on the Timesheets screen to paste weekly hours into Excel or payroll.

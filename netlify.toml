@@ -1,0 +1,3 @@
+# Netlify publishes only the app folder (tests are not deployed).
+[build]
+  publish = "app"
