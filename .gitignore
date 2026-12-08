@@ -4,5 +4,5 @@ tests/sdk/
 tests/shots/
 tests/test.rules
 tests/firebase.json
-tests/.srv.pid
+.srv.pid
 *.log
